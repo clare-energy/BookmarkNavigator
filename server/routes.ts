@@ -1,10 +1,15 @@
-import type { Express } from "express";
+import type { Express, Request } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { parseResultSchema } from "@shared/schema";
 import multer from "multer";
 import * as cheerio from "cheerio";
 import { URL } from "url";
+
+// Extend Express Request type to include file from multer
+interface MulterRequest extends Request {
+  file?: Express.Multer.File;
+}
 
 // Set up multer for file upload
 const upload = multer({
@@ -65,11 +70,15 @@ export async function registerRoutes(app: Express): Promise<Server> {
   });
 
   // Upload and parse bookmarks.html file
-  app.post("/api/upload", upload.single("bookmarksFile"), async (req, res) => {
+  app.post("/api/upload", upload.single("bookmarksFile"), async (req: MulterRequest, res) => {
     try {
+      console.log("Upload request received");
       if (!req.file) {
+        console.log("No file found in request");
         return res.status(400).json({ message: "No file uploaded" });
       }
+      
+      console.log(`File received: ${req.file.originalname}, type: ${req.file.mimetype}, size: ${req.file.size} bytes`);
       
       if (req.file.mimetype !== "text/html" && !req.file.originalname.endsWith(".html")) {
         return res.status(400).json({ message: "File must be HTML format" });
@@ -77,16 +86,23 @@ export async function registerRoutes(app: Express): Promise<Server> {
       
       // Parse the HTML content
       const htmlContent = req.file.buffer.toString("utf-8");
+      console.log(`Parsing HTML content of length: ${htmlContent.length} characters`);
+      
+      // Parse the bookmarks file
       const parseResult = parseBookmarksFile(htmlContent);
+      console.log(`Parsing complete: Found ${parseResult.stats.totalBookmarks} bookmarks and ${parseResult.stats.uniqueTags} unique tags`);
       
       // Validate parse result
       const validatedResult = parseResultSchema.parse(parseResult);
+      console.log("Validation successful");
       
       // Save the parse result
       await storage.saveParseResult(validatedResult);
+      console.log("Parse result saved to storage");
       
       res.json(validatedResult);
     } catch (error) {
+      console.error("Error processing upload:", (error as Error).message);
       res.status(500).json({ 
         message: "Failed to parse bookmarks file", 
         error: (error as Error).message 
@@ -106,7 +122,7 @@ function parseBookmarksFile(htmlContent: string) {
   let totalTags = 0;
 
   // Function to extract and process tags from bookmark elements
-  function processBookmark(element: cheerio.Element) {
+  function processBookmark(element: any) {
     const $element = $(element);
     const title = $element.text().trim();
     const url = $element.attr("href") || "";
@@ -124,8 +140,22 @@ function parseBookmarksFile(htmlContent: string) {
       // Invalid URL, just leave domain as empty string
     }
     
+    // Get attributes in a case-insensitive way
+    const getAttr = (attrName: string): string => {
+      // Try lowercase first (more common in HTML5)
+      let value = $element.attr(attrName.toLowerCase());
+      if (value !== undefined) return value;
+      
+      // Try uppercase (common in old HTML)
+      value = $element.attr(attrName.toUpperCase());
+      if (value !== undefined) return value;
+      
+      // Try as provided (mixed case)
+      return $element.attr(attrName) || "";
+    };
+    
     // Parse the tags from the tags attribute
-    const tagsAttr = $element.attr("tags") || "";
+    const tagsAttr = getAttr("tags");
     const bookmarkTags = tagsAttr
       .split(",")
       .map(tag => tag.trim())
@@ -138,13 +168,11 @@ function parseBookmarksFile(htmlContent: string) {
     });
     
     // Extract additional metadata
-    const addDate = $element.attr("add_date") 
-      ? parseInt($element.attr("add_date") || "0", 10) 
-      : null;
-      
-    const lastModified = $element.attr("last_modified") 
-      ? parseInt($element.attr("last_modified") || "0", 10) 
-      : null;
+    const addDateStr = getAttr("add_date");
+    const addDate = addDateStr ? parseInt(addDateStr, 10) : null;
+    
+    const lastModifiedStr = getAttr("last_modified");
+    const lastModified = lastModifiedStr ? parseInt(lastModifiedStr, 10) : null;
     
     totalBookmarks++;
     
@@ -166,12 +194,23 @@ function parseBookmarksFile(htmlContent: string) {
       bookmarks.push(bookmark);
     }
   });
+  
+  // Log summary of tags found
+  const uniqueTagCount = Object.keys(tags).length;
+  console.log(`Found ${uniqueTagCount} unique tags:`);
+  if (uniqueTagCount > 0) {
+    // Log the first 10 tags and their counts
+    const tagEntries = Object.entries(tags).sort((a, b) => b[1] - a[1]);
+    console.log(tagEntries.slice(0, 10).map(([tag, count]) => `${tag}: ${count}`).join(', '));
+  } else {
+    console.log("No tags found in the bookmarks file");
+  }
 
   return {
     stats: {
       totalBookmarks,
       totalTags,
-      uniqueTags: Object.keys(tags).length,
+      uniqueTags: uniqueTagCount,
     },
     bookmarks,
     tags,

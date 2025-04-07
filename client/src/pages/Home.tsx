@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import FileUpload from "@/components/FileUpload";
 import TagCloud from "@/components/TagCloud";
@@ -37,7 +37,14 @@ export default function Home() {
       const formData = new FormData();
       formData.append("bookmarksFile", file);
       
-      const res = await apiRequest("POST", "/api/upload", formData);
+      // Debug to see what's being sent
+      console.log("Uploading file:", file.name, file.type, file.size);
+      
+      const res = await apiRequest("POST", "/api/upload", formData, {
+        headers: {
+          // Don't set Content-Type here, let the browser set it with the boundary parameter
+        }
+      });
       return res.json();
     },
     onSuccess: (data) => {
