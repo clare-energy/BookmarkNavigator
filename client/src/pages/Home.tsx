@@ -24,6 +24,7 @@ export default function Home() {
   const [searchQuery, setSearchQuery] = useState<string>("");
   const [isGridView, setIsGridView] = useState<boolean>(true);
   const [yearFilter, setYearFilter] = useState<YearFilterOption>("all");
+  const [tagFilter, setTagFilter] = useState<string>("");
   
   // Fetch parse result if it exists
   const { 
@@ -89,6 +90,7 @@ export default function Home() {
       setYearFilter("all");
       setSelectedTags([]);
       setSearchQuery("");
+      setTagFilter("");
       
       toast({
         title: "Upload successful",
@@ -120,6 +122,7 @@ export default function Home() {
     setSelectedTags([]);
     setSearchQuery("");
     setYearFilter("all");
+    setTagFilter("");
   };
 
   // Toggle view mode
@@ -166,7 +169,7 @@ export default function Home() {
                 <div className="flex items-center space-x-2 mb-2 sm:mb-0">
                   <span className="text-gray-600 font-medium">Active filters:</span>
                   <div className="flex flex-wrap gap-2">
-                    {selectedTags.length === 0 && yearFilter === "all" ? (
+                    {selectedTags.length === 0 && yearFilter === "all" && tagFilter === "" ? (
                       <span className="text-gray-500 text-sm italic">None</span>
                     ) : (
                       <>
@@ -203,6 +206,22 @@ export default function Home() {
                             </button>
                           </span>
                         )}
+                        {tagFilter !== "" && (
+                          <span 
+                            className="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-sm font-medium flex items-center"
+                          >
+                            Tag filter: {tagFilter}
+                            <button 
+                              className="ml-1 focus:outline-none"
+                              onClick={() => setTagFilter("")}
+                              aria-label="Remove tag filter"
+                            >
+                              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-4 h-4 fill-current">
+                                <path d="M12 10.586l4.95-4.95 1.414 1.414-4.95 4.95 4.95 4.95-1.414 1.414-4.95-4.95-4.95 4.95-1.414-1.414 4.95-4.95-4.95-4.95 1.414-1.414 4.95 4.95z" />
+                              </svg>
+                            </button>
+                          </span>
+                        )}
                       </>
                     )}
                   </div>
@@ -211,7 +230,7 @@ export default function Home() {
                   <button 
                     id="clear-filters" 
                     className="text-gray-600 hover:text-gray-800 px-3 py-1 rounded-md text-sm flex items-center disabled:opacity-50 disabled:cursor-not-allowed"
-                    disabled={selectedTags.length === 0 && searchQuery === "" && yearFilter === "all"}
+                    disabled={selectedTags.length === 0 && searchQuery === "" && yearFilter === "all" && tagFilter === ""}
                     onClick={handleClearFilters}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className="w-4 h-4 mr-1">
@@ -259,6 +278,8 @@ export default function Home() {
               tags={tagsObjectToArray(relatedTags)}
               selectedTags={selectedTags}
               onTagClick={handleTagClick}
+              tagFilter={tagFilter}
+              onTagFilterChange={setTagFilter}
             />
             
             {/* Bookmark List */}
