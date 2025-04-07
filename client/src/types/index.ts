@@ -31,3 +31,11 @@ export interface TagCloudOptions {
   maxFontSize: number;
   fontSizeScale: number;
 }
+
+// "all" or a specific year as string (e.g., "2022")
+export type YearFilterOption = "all" | string;
+
+export interface YearCount {
+  year: number;
+  count: number;
+}

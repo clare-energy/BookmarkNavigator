@@ -1,4 +1,4 @@
-import { Tag, Bookmark, ParseResult } from "@/types";
+import { Tag, Bookmark, ParseResult, YearFilterOption } from "@/types";
 
 // Function to convert the parse result tags object to an array of Tag objects
 export function tagsObjectToArray(tags: Record<string, number>): Tag[] {
@@ -34,6 +34,12 @@ export function extractDomain(url: string): string {
   }
 }
 
+// Get year from Unix timestamp
+export function getYearFromTimestamp(timestamp: number | undefined | null): number | null {
+  if (!timestamp) return null;
+  return new Date(timestamp * 1000).getFullYear();
+}
+
 // Format timestamp to readable date
 export function formatDate(timestamp: number | undefined | null): string {
   if (!timestamp) return "";
@@ -58,6 +64,20 @@ export function formatDate(timestamp: number | undefined | null): string {
   }
 }
 
+// Get all available years from bookmarks
+export function getAvailableYears(bookmarks: Bookmark[]): number[] {
+  const years = new Set<number>();
+  
+  bookmarks.forEach(bookmark => {
+    if (bookmark.addDate) {
+      const year = getYearFromTimestamp(bookmark.addDate);
+      if (year) years.add(year);
+    }
+  });
+  
+  return Array.from(years).sort((a, b) => b - a); // Sort descending (newest first)
+}
+
 // Filter bookmarks by selected tags (AND logic)
 export function filterBookmarksByTags(bookmarks: Bookmark[], selectedTags: string[]): Bookmark[] {
   if (selectedTags.length === 0) {
@@ -67,6 +87,32 @@ export function filterBookmarksByTags(bookmarks: Bookmark[], selectedTags: strin
   return bookmarks.filter(bookmark => 
     selectedTags.every(tag => bookmark.tags.includes(tag))
   );
+}
+
+// Filter bookmarks by year
+export function filterBookmarksByYear(bookmarks: Bookmark[], yearFilter: YearFilterOption): Bookmark[] {
+  if (yearFilter === "all") {
+    return bookmarks;
+  }
+  
+  return bookmarks.filter(bookmark => {
+    if (!bookmark.addDate) return false;
+    const year = getYearFromTimestamp(bookmark.addDate);
+    return year === parseInt(yearFilter as string);
+  });
+}
+
+// Apply all filters (tags, search, year)
+export function applyAllFilters(
+  bookmarks: Bookmark[], 
+  selectedTags: string[], 
+  searchQuery: string,
+  yearFilter: YearFilterOption
+): Bookmark[] {
+  let filtered = filterBookmarksByTags(bookmarks, selectedTags);
+  filtered = filterBookmarksByYear(filtered, yearFilter);
+  filtered = searchBookmarks(filtered, searchQuery);
+  return filtered;
 }
 
 // Get related tags (tags that co-occur with selected tags)

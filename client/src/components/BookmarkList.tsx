@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Bookmark } from "@/types";
-import { formatDate } from "@/lib/bookmarkParser";
+import { formatDate, getYearFromTimestamp } from "@/lib/bookmarkParser";
 
 interface BookmarkListProps {
   bookmarks: Bookmark[];
@@ -132,9 +132,16 @@ export default function BookmarkList({
                       {bookmark.title}
                     </a>
                   </h3>
-                  <span className="text-xs text-gray-500 whitespace-nowrap">
-                    {bookmark.addDate ? formatDate(bookmark.addDate) : ""}
-                  </span>
+                  <div className="text-xs text-gray-500 whitespace-nowrap flex flex-col items-end">
+                    {bookmark.addDate && (
+                      <>
+                        <span className="font-medium text-green-600">
+                          {getYearFromTimestamp(bookmark.addDate)}
+                        </span>
+                        <span>{formatDate(bookmark.addDate)}</span>
+                      </>
+                    )}
+                  </div>
                 </div>
                 
                 {bookmark.description && (
