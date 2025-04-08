@@ -1,0 +1,438 @@
+// Sidebar script for Bookmark Tag Explorer
+
+// State
+let allBookmarks = [];
+let allTags = {};
+let filteredBookmarks = [];
+let selectedTags = [];
+let yearFilter = "all";
+let searchQuery = "";
+let tagSearchQuery = "";
+
+// DOM Elements
+const bookmarkCountEl = document.getElementById('bookmark-count');
+const tagCountEl = document.getElementById('tag-count');
+const searchInputEl = document.getElementById('search-input');
+const tagSearchInputEl = document.getElementById('tag-search-input');
+const yearSelectorEl = document.getElementById('year-selector');
+const activeFiltersEl = document.getElementById('active-filters');
+const tagCloudContainerEl = document.getElementById('tag-cloud-container');
+const bookmarkListContainerEl = document.getElementById('bookmark-list-container');
+
+// Options for the tag cloud
+const tagCloudOptions = {
+  minFontSize: 12,
+  maxFontSize: 24,
+  fontSizeScale: 3
+};
+
+// Initialize
+document.addEventListener('DOMContentLoaded', () => {
+  // Add event listeners
+  searchInputEl.addEventListener('input', handleSearchChange);
+  tagSearchInputEl.addEventListener('input', handleTagSearchChange);
+  yearSelectorEl.addEventListener('change', handleYearChange);
+  
+  // Load bookmark data
+  loadBookmarkData();
+});
+
+// Load bookmark data from background script
+function loadBookmarkData() {
+  browser.runtime.sendMessage({ action: "getBookmarks" })
+    .then(response => {
+      if (!response) {
+        showError("Failed to get bookmarks data");
+        return;
+      }
+      
+      // Process the data
+      allBookmarks = response.bookmarks;
+      allTags = response.tags;
+      
+      // Update UI stats
+      bookmarkCountEl.textContent = allBookmarks.length;
+      tagCountEl.textContent = Object.keys(allTags).length;
+      
+      // Populate year filter
+      populateYearSelector();
+      
+      // Apply initial filtering
+      applyFilters();
+      
+      // Update UI
+      renderTagCloud();
+      renderBookmarkList();
+    })
+    .catch(error => {
+      showError("Error loading bookmarks: " + error.message);
+    });
+}
+
+// Event Handlers
+function handleSearchChange(event) {
+  searchQuery = event.target.value.trim().toLowerCase();
+  applyFilters();
+  renderBookmarkList();
+  updateActiveFilters();
+}
+
+function handleTagSearchChange(event) {
+  tagSearchQuery = event.target.value.trim().toLowerCase();
+  renderTagCloud();
+}
+
+function handleYearChange(event) {
+  yearFilter = event.target.value;
+  applyFilters();
+  renderBookmarkList();
+  updateActiveFilters();
+}
+
+function handleTagClick(tagName) {
+  if (selectedTags.includes(tagName)) {
+    // Remove tag if already selected
+    selectedTags = selectedTags.filter(tag => tag !== tagName);
+  } else {
+    // Add tag if not selected
+    selectedTags.push(tagName);
+  }
+  
+  applyFilters();
+  renderTagCloud();
+  renderBookmarkList();
+  updateActiveFilters();
+}
+
+function removeFilter(filterType, value) {
+  if (filterType === 'tag') {
+    selectedTags = selectedTags.filter(tag => tag !== value);
+  } else if (filterType === 'year') {
+    yearFilter = 'all';
+    yearSelectorEl.value = 'all';
+  } else if (filterType === 'search') {
+    searchQuery = '';
+    searchInputEl.value = '';
+  }
+  
+  applyFilters();
+  renderTagCloud();
+  renderBookmarkList();
+  updateActiveFilters();
+}
+
+function clearAllFilters() {
+  selectedTags = [];
+  yearFilter = 'all';
+  searchQuery = '';
+  
+  // Reset form inputs
+  yearSelectorEl.value = 'all';
+  searchInputEl.value = '';
+  
+  applyFilters();
+  renderTagCloud();
+  renderBookmarkList();
+  updateActiveFilters();
+}
+
+// Filtering and Processing Functions
+function populateYearSelector() {
+  // Extract years from bookmarks
+  const years = getAvailableYears(allBookmarks);
+  
+  // Clear existing options except 'All Years'
+  while (yearSelectorEl.options.length > 1) {
+    yearSelectorEl.options.remove(yearSelectorEl.options.length - 1);
+  }
+  
+  // Add year options with counts
+  years.forEach(year => {
+    const count = allBookmarks.filter(bookmark => 
+      getYearFromTimestamp(bookmark.addDate) === year
+    ).length;
+    
+    const option = document.createElement('option');
+    option.value = year.toString();
+    option.textContent = `${year} (${count})`;
+    yearSelectorEl.appendChild(option);
+  });
+}
+
+function applyFilters() {
+  filteredBookmarks = [...allBookmarks];
+  
+  // Apply tag filter
+  if (selectedTags.length > 0) {
+    filteredBookmarks = filteredBookmarks.filter(bookmark => 
+      selectedTags.every(tag => bookmark.tags.includes(tag))
+    );
+  }
+  
+  // Apply year filter
+  if (yearFilter !== 'all') {
+    const filterYear = parseInt(yearFilter);
+    filteredBookmarks = filteredBookmarks.filter(bookmark => 
+      getYearFromTimestamp(bookmark.addDate) === filterYear
+    );
+  }
+  
+  // Apply search query
+  if (searchQuery) {
+    filteredBookmarks = filteredBookmarks.filter(bookmark => 
+      bookmark.title.toLowerCase().includes(searchQuery) || 
+      bookmark.url.toLowerCase().includes(searchQuery) ||
+      (bookmark.description && bookmark.description.toLowerCase().includes(searchQuery))
+    );
+  }
+}
+
+function updateActiveFilters() {
+  // Clear current filters
+  activeFiltersEl.innerHTML = '';
+  
+  let hasFilters = false;
+  
+  // Add tag filters
+  selectedTags.forEach(tag => {
+    hasFilters = true;
+    const filterElement = createFilterElement('tag', tag);
+    activeFiltersEl.appendChild(filterElement);
+  });
+  
+  // Add year filter
+  if (yearFilter !== 'all') {
+    hasFilters = true;
+    const filterElement = createFilterElement('year', `Year: ${yearFilter}`);
+    activeFiltersEl.appendChild(filterElement);
+  }
+  
+  // Add search filter
+  if (searchQuery) {
+    hasFilters = true;
+    const filterElement = createFilterElement('search', `Search: ${searchQuery}`);
+    activeFiltersEl.appendChild(filterElement);
+  }
+  
+  // Add clear all button if there are filters
+  if (hasFilters) {
+    const clearAllElement = document.createElement('button');
+    clearAllElement.className = 'filter-tag clear-all';
+    clearAllElement.textContent = 'Clear All';
+    clearAllElement.addEventListener('click', clearAllFilters);
+    activeFiltersEl.appendChild(clearAllElement);
+  }
+}
+
+function createFilterElement(type, value) {
+  const filterElement = document.createElement('div');
+  filterElement.className = 'filter-tag';
+  
+  const displayValue = type === 'tag' ? value : value;
+  filterElement.textContent = displayValue;
+  
+  const removeButton = document.createElement('button');
+  removeButton.innerHTML = '×';
+  removeButton.title = 'Remove filter';
+  removeButton.addEventListener('click', () => removeFilter(type, value));
+  
+  filterElement.appendChild(removeButton);
+  return filterElement;
+}
+
+// Rendering Functions
+function renderTagCloud() {
+  // Clear existing content
+  tagCloudContainerEl.innerHTML = '';
+  
+  // Filter tags based on search query if any
+  let tagsToShow = Object.entries(allTags)
+    .filter(([tagName]) => 
+      !tagSearchQuery || tagName.toLowerCase().includes(tagSearchQuery)
+    )
+    .map(([name, count]) => ({ name, count }));
+  
+  // Convert to array for d3
+  const tagArray = calculateTagFontSizes(tagsToShow);
+  
+  // Create tag cloud container
+  const tagCloud = document.createElement('div');
+  tagCloud.className = 'tag-cloud';
+  
+  // Create tag elements
+  tagArray.forEach(tag => {
+    const tagElement = document.createElement('span');
+    tagElement.className = 'tag';
+    tagElement.classList.toggle('selected', selectedTags.includes(tag.name));
+    tagElement.textContent = `${tag.name} (${tag.count})`;
+    tagElement.style.fontSize = `${tag.fontSize}px`;
+    tagElement.addEventListener('click', () => handleTagClick(tag.name));
+    
+    tagCloud.appendChild(tagElement);
+  });
+  
+  // Show message if no tags to display
+  if (tagArray.length === 0) {
+    const message = document.createElement('div');
+    message.className = 'no-tags';
+    message.textContent = tagSearchQuery 
+      ? 'No matching tags found. Try a different search.' 
+      : 'No tags found in your bookmarks.';
+    tagCloudContainerEl.appendChild(message);
+  } else {
+    tagCloudContainerEl.appendChild(tagCloud);
+  }
+}
+
+function renderBookmarkList() {
+  // Clear current list
+  bookmarkListContainerEl.innerHTML = '';
+  
+  // Show message if no filtered bookmarks
+  if (filteredBookmarks.length === 0) {
+    const message = document.createElement('div');
+    message.className = 'no-bookmarks';
+    message.textContent = 'No bookmarks match your filters. Try adjusting your filter criteria.';
+    bookmarkListContainerEl.appendChild(message);
+    return;
+  }
+  
+  // Create bookmark items
+  filteredBookmarks.forEach(bookmark => {
+    const bookmarkElement = createBookmarkElement(bookmark);
+    bookmarkListContainerEl.appendChild(bookmarkElement);
+  });
+}
+
+function createBookmarkElement(bookmark) {
+  const bookmarkElement = document.createElement('div');
+  bookmarkElement.className = 'bookmark-item';
+  
+  // Title with link
+  const titleElement = document.createElement('div');
+  titleElement.className = 'bookmark-title';
+  
+  const linkElement = document.createElement('a');
+  linkElement.href = bookmark.url;
+  linkElement.textContent = bookmark.title;
+  linkElement.target = '_blank';
+  linkElement.title = bookmark.title;
+  
+  titleElement.appendChild(linkElement);
+  bookmarkElement.appendChild(titleElement);
+  
+  // URL
+  const urlElement = document.createElement('div');
+  urlElement.className = 'bookmark-url';
+  urlElement.textContent = bookmark.domain || bookmark.url;
+  bookmarkElement.appendChild(urlElement);
+  
+  // Date added
+  const metaElement = document.createElement('div');
+  metaElement.className = 'bookmark-meta';
+  
+  if (bookmark.addDate) {
+    const dateString = formatDate(bookmark.addDate);
+    metaElement.textContent = `Added: ${dateString}`;
+  }
+  
+  bookmarkElement.appendChild(metaElement);
+  
+  // Tags
+  if (bookmark.tags && bookmark.tags.length > 0) {
+    const tagsElement = document.createElement('div');
+    tagsElement.className = 'bookmark-tags';
+    
+    bookmark.tags.forEach(tag => {
+      const tagElement = document.createElement('span');
+      tagElement.className = 'bookmark-tag';
+      tagElement.textContent = tag;
+      tagElement.addEventListener('click', () => {
+        if (!selectedTags.includes(tag)) {
+          handleTagClick(tag);
+        }
+      });
+      
+      tagsElement.appendChild(tagElement);
+    });
+    
+    bookmarkElement.appendChild(tagsElement);
+  }
+  
+  return bookmarkElement;
+}
+
+// Utility Functions
+function getYearFromTimestamp(timestamp) {
+  if (!timestamp) return null;
+  const date = new Date(timestamp * 1000);
+  return date.getFullYear();
+}
+
+function formatDate(timestamp) {
+  if (!timestamp) return '';
+  const date = new Date(timestamp * 1000);
+  return date.toLocaleDateString();
+}
+
+function getAvailableYears(bookmarks) {
+  const years = new Set();
+  
+  bookmarks.forEach(bookmark => {
+    if (bookmark.addDate) {
+      const year = getYearFromTimestamp(bookmark.addDate);
+      if (year) {
+        years.add(year);
+      }
+    }
+  });
+  
+  return Array.from(years).sort((a, b) => b - a); // Sort descending
+}
+
+function calculateTagFontSizes(tags) {
+  if (tags.length === 0) return [];
+  
+  // Find min and max counts
+  const minCount = Math.min(...tags.map(tag => tag.count));
+  const maxCount = Math.max(...tags.map(tag => tag.count));
+  
+  // Calculate font size for each tag
+  return tags.map(tag => {
+    let fontSize = tagCloudOptions.minFontSize;
+    
+    if (maxCount > minCount) {
+      // Linear scale between min and max font size
+      const scale = (tag.count - minCount) / (maxCount - minCount);
+      fontSize = tagCloudOptions.minFontSize + 
+                 scale * (tagCloudOptions.maxFontSize - tagCloudOptions.minFontSize);
+      
+      // Apply additional scaling factor
+      fontSize = Math.pow(fontSize, tagCloudOptions.fontSizeScale / 10);
+    }
+    
+    return {
+      ...tag,
+      fontSize: Math.max(tagCloudOptions.minFontSize, Math.min(tagCloudOptions.maxFontSize, fontSize))
+    };
+  });
+}
+
+function showError(message) {
+  console.error(message);
+  
+  // Show error in UI
+  const errorElement = document.createElement('div');
+  errorElement.className = 'error-message';
+  errorElement.textContent = message;
+  
+  // Insert at top of page
+  document.body.insertBefore(errorElement, document.body.firstChild);
+  
+  // Remove after 5 seconds
+  setTimeout(() => {
+    if (errorElement.parentNode) {
+      errorElement.parentNode.removeChild(errorElement);
+    }
+  }, 5000);
+}

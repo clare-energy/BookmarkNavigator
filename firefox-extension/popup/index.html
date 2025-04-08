@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookmark Tag Explorer</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="container">
+    <h1>Bookmark Tag Explorer</h1>
+    <div id="stats-container">
+      <div class="stat-item">
+        <div class="stat-value" id="total-bookmarks">-</div>
+        <div class="stat-label">Bookmarks</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="unique-tags">-</div>
+        <div class="stat-label">Unique Tags</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value" id="total-tags">-</div>
+        <div class="stat-label">Total Tags</div>
+      </div>
+    </div>
+    
+    <div class="buttons">
+      <button id="open-sidebar-btn">Open in Sidebar</button>
+      <button id="refresh-btn">Refresh Bookmarks</button>
+    </div>
+    
+    <div class="footer">
+      <p>Click on "Open in Sidebar" to explore your bookmarks by tags.</p>
+    </div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
