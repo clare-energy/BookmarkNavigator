@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bookmark Tag Explorer - Full Page View</title>
+  <link rel="stylesheet" href="fullpage.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-content">
+        <h1>Bookmark Tag Explorer</h1>
+        <div class="stats">
+          <span id="bookmark-count">0</span> bookmarks, <span id="tag-count">0</span> tags
+        </div>
+      </div>
+      <div class="actions">
+        <button id="refresh-btn" class="action-button">Refresh Data</button>
+        <button id="toggle-view-btn" class="action-button">Toggle Layout</button>
+      </div>
+    </header>
+
+    <div class="filters">
+      <div class="search-container">
+        <input type="text" id="search-input" placeholder="Search bookmarks...">
+      </div>
+      
+      <div class="year-filter">
+        <select id="year-selector">
+          <option value="all">All Years</option>
+          <!-- Years will be populated via JavaScript -->
+        </select>
+      </div>
+      
+      <div class="tag-search-container">
+        <input type="text" id="tag-search-input" placeholder="Filter tags...">
+      </div>
+    </div>
+    
+    <div class="active-filters" id="active-filters">
+      <!-- Active filters will appear here -->
+    </div>
+    
+    <div class="alpha-filter" id="alpha-filter">
+      <!-- Alphabetical filters will be populated here -->
+      <span class="alpha-filter-item selected" data-letter="all">All</span>
+      <!-- A-Z links will be added via JavaScript -->
+    </div>
+    
+    <div class="main-content">
+      <div id="tag-cloud-container" class="tag-cloud-container">
+        <!-- Tag cloud will be rendered here -->
+      </div>
+      
+      <div id="bookmark-list-container" class="bookmark-list-container">
+        <!-- Bookmarks will be listed here -->
+      </div>
+    </div>
+  </div>
+  
+  <script src="../sidebar/d3.min.js"></script>
+  <script src="fullpage.js"></script>
+</body>
+</html>

@@ -1,0 +1,387 @@
+/* Full Page styles for Bookmark Tag Explorer */
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+  background-color: #f9fafb;
+  color: #111827;
+  min-height: 100vh;
+}
+
+.container {
+  display: flex;
+  flex-direction: column;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px;
+  min-height: 100vh;
+}
+
+header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #e5e7eb;
+  margin-bottom: 20px;
+}
+
+.header-content {
+  display: flex;
+  flex-direction: column;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 600;
+  color: #3B82F6;
+  margin-bottom: 4px;
+}
+
+.stats {
+  font-size: 14px;
+  color: #6B7280;
+}
+
+.actions {
+  display: flex;
+  gap: 12px;
+}
+
+.action-button {
+  background-color: #3B82F6;
+  color: white;
+  border: none;
+  border-radius: 6px;
+  padding: 8px 16px;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.action-button:hover {
+  background-color: #2563EB;
+}
+
+.filters {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+
+.search-container {
+  flex: 2;
+}
+
+.tag-search-container {
+  flex: 1;
+}
+
+.year-filter {
+  width: 160px;
+}
+
+input, select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font-size: 14px;
+  transition: border-color 0.2s;
+}
+
+input:focus, select:focus {
+  outline: none;
+  border-color: #3B82F6;
+  box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.3);
+}
+
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+  min-height: 32px;
+}
+
+.filter-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: #eff6ff;
+  color: #1e40af;
+  padding: 6px 10px;
+  border-radius: 4px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.filter-tag button {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #1e40af;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.filter-tag button:hover {
+  background-color: rgba(30, 64, 175, 0.1);
+}
+
+/* Alphabetical Filter Styles */
+.alpha-filter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 10px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.alpha-filter-item {
+  display: inline-block;
+  min-width: 32px;
+  height: 32px;
+  line-height: 32px;
+  text-align: center;
+  font-size: 14px;
+  color: #4B5563;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.alpha-filter-item:hover {
+  background-color: #eff6ff;
+  color: #1e40af;
+}
+
+.alpha-filter-item.selected {
+  background-color: #3B82F6;
+  color: white;
+  font-weight: 500;
+}
+
+.main-content {
+  flex: 1;
+  display: flex;
+  gap: 24px;
+  margin-bottom: 40px;
+}
+
+/* Default is side-by-side layout */
+.tag-cloud-container {
+  flex: 1;
+  background-color: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  height: auto;
+  overflow-y: auto;
+  min-height: 400px;
+}
+
+.bookmark-list-container {
+  flex: 2;
+  background-color: white;
+  border-radius: 8px;
+  padding: 20px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  overflow-y: auto;
+  min-height: 400px;
+  max-height: 600px;
+}
+
+/* Stacked layout class */
+.main-content.stacked {
+  flex-direction: column;
+}
+
+.main-content.stacked .tag-cloud-container {
+  flex: initial;
+  min-height: 200px;
+  max-height: 300px;
+}
+
+.main-content.stacked .bookmark-list-container {
+  flex: 1;
+}
+
+/* Tag Cloud Styles */
+.tag-cloud {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  justify-content: center;
+}
+
+.tag {
+  display: inline-block;
+  margin: 6px;
+  cursor: pointer;
+  color: #3B82F6;
+  transition: transform 0.2s;
+}
+
+.tag:hover {
+  transform: scale(1.1);
+}
+
+.tag.selected {
+  color: #1E40AF;
+  font-weight: bold;
+}
+
+/* Bookmark List Styles */
+.bookmark-item {
+  margin-bottom: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid #f3f4f6;
+}
+
+.bookmark-item:last-child {
+  margin-bottom: 0;
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.bookmark-title {
+  font-size: 16px;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.bookmark-title a {
+  color: #111827;
+  text-decoration: none;
+}
+
+.bookmark-title a:hover {
+  color: #3B82F6;
+  text-decoration: underline;
+}
+
+.bookmark-url {
+  font-size: 14px;
+  color: #6B7280;
+  margin-bottom: 6px;
+  word-break: break-all;
+}
+
+.bookmark-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #9CA3AF;
+}
+
+.bookmark-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.bookmark-tag {
+  background-color: #f3f4f6;
+  color: #4B5563;
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.bookmark-tag:hover {
+  background-color: #e5e7eb;
+}
+
+.no-bookmarks,
+.no-tags {
+  text-align: center;
+  color: #6B7280;
+  padding: 30px 0;
+  font-size: 16px;
+}
+
+.error-message {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+}
+
+.info-message {
+  background-color: #eff6ff;
+  color: #1e40af;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  animation: fadeOut 0.5s 4.5s forwards;
+}
+
+.success-message {
+  background-color: #ecfdf5;
+  color: #065f46;
+  padding: 16px;
+  margin-bottom: 16px;
+  border-radius: 6px;
+  font-size: 16px;
+  font-weight: 500;
+  text-align: center;
+  animation: fadeOut 0.5s 4.5s forwards;
+}
+
+@keyframes fadeOut {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .main-content {
+    flex-direction: column;
+  }
+  
+  .filters {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .year-filter {
+    width: 100%;
+  }
+  
+  header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+  }
+  
+  .actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

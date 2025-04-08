@@ -38,6 +38,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // Create alphabetical filter
   populateAlphabeticalFilter();
   
+  // Show welcome message
+  showMessage("Welcome to the Bookmark Tag Explorer sidebar. Click on tags to filter your bookmarks.", "info");
+  
   // Load bookmark data
   loadBookmarkData();
 });
@@ -533,21 +536,45 @@ function calculateTagFontSizes(tags) {
   });
 }
 
+function showMessage(message, type = 'info') {
+  // Remove any existing messages first
+  const existingMessages = document.querySelectorAll('.error-message, .info-message, .success-message');
+  existingMessages.forEach(msg => {
+    if (msg.parentNode) {
+      msg.parentNode.removeChild(msg);
+    }
+  });
+  
+  // Create message element
+  const messageElement = document.createElement('div');
+  
+  // Set class based on message type
+  switch(type) {
+    case 'error':
+      messageElement.className = 'error-message';
+      break;
+    case 'success':
+      messageElement.className = 'success-message';
+      break;
+    default:
+      messageElement.className = 'info-message';
+  }
+  
+  messageElement.textContent = message;
+  
+  // Insert at top of sidebar
+  document.body.insertBefore(messageElement, document.body.firstChild);
+  
+  // Remove after timeout - longer for errors
+  const timeout = type === 'error' ? 10000 : 5000;
+  setTimeout(() => {
+    if (messageElement.parentNode) {
+      messageElement.parentNode.removeChild(messageElement);
+    }
+  }, timeout);
+}
+
 function showError(message) {
   console.error(message);
-  
-  // Show error in UI
-  const errorElement = document.createElement('div');
-  errorElement.className = 'error-message';
-  errorElement.textContent = message;
-  
-  // Insert at top of page
-  document.body.insertBefore(errorElement, document.body.firstChild);
-  
-  // Remove after 5 seconds
-  setTimeout(() => {
-    if (errorElement.parentNode) {
-      errorElement.parentNode.removeChild(errorElement);
-    }
-  }, 5000);
+  showMessage(message, 'error');
 }
