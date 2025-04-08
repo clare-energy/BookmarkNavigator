@@ -1,64 +1,76 @@
-# Bookmark Tag Explorer Firefox Extension
+# Bookmark Tag Explorer for Firefox
 
-This Firefox extension provides a visual way to explore and filter your bookmarks by tags. It extracts tags from bookmark titles and displays them in an interactive tag cloud.
+This extension allows you to visualize and explore your Firefox bookmarks through tag-based filtering and visualizations.
 
 ## Features
 
-- **Tag Cloud Visualization**: View all tags in your bookmarks with font sizes proportional to usage frequency
-- **Multiple Filtering Options**: Filter bookmarks by tags, search text, and creation year
-- **Interactive Interface**: Click on tags to filter the bookmark display
-- **Active Filters Display**: See and manage your active filters easily
-- **Year-based Filtering**: View bookmarks created in specific years
-- **Tag Search**: Filter the tag cloud itself to find specific tags
-- **Real-time Tag Extraction**: Automatically extracts tags from bookmark titles
+- Interactive tag cloud showing the most frequently used tags in your bookmarks
+- Filter bookmarks by clicking on tags in the tag cloud
+- Additional filtering options by year and text search
+- Responsive sidebar interface for easy bookmark navigation
+- Statistics on your bookmark collection
+- Real-time updates when bookmarks are added, edited, or removed
 
 ## Installation
 
-### Temporary Installation (for development)
+### Temporary Installation (For Testing)
 
-1. Open Firefox and navigate to `about:debugging`
-2. Click "This Firefox"
-3. Click "Load Temporary Add-on..."
-4. Navigate to the extension folder and select the `manifest.json` file
+1. Open Firefox
+2. Type `about:debugging` in the address bar
+3. Click on "This Firefox" in the left sidebar
+4. Click "Load Temporary Add-on..."
+5. Navigate to the `firefox-extension` folder and select the `manifest.json` file
+6. The extension will be installed and remain active until Firefox is closed
 
-### Permanent Installation
+### Permanent Installation (Developer Edition or Nightly)
 
-The extension is not yet available on the Firefox Add-ons store. Once published, you'll be able to install it directly from there.
+1. Create a zip file of the extension contents
+2. Rename the zip file to have a `.xpi` extension
+3. Go to `about:config` in Firefox and set `xpinstall.signatures.required` to `false`
+4. Open Firefox and drag-and-drop the .xpi file into the browser
+5. Follow the installation prompts
 
-## Usage
+Note: Unsigned extensions can only be permanently installed in Firefox Developer Edition or Firefox Nightly.
 
-1. Click on the extension icon in the toolbar to see basic statistics about your bookmarks
-2. Click "Open in Sidebar" to launch the full tag explorer interface
-3. Click on tags in the tag cloud to filter your bookmarks
-4. Use the search box to find specific bookmarks
-5. Use the year selector to filter bookmarks by creation year
-6. Use the tag search to filter the tag cloud itself
+## Using the Extension
 
-## Tag Format Support
+1. Click the extension icon in the toolbar to see basic bookmark statistics
+2. Click "Open in Sidebar" to open the full tag explorer interface
+3. In the sidebar:
+   - Search for bookmarks using the search box
+   - Filter tags using the tag search box
+   - Filter by year using the dropdown
+   - Click on tags in the tag cloud to filter bookmarks
+   - Click on bookmark tags to add them as filters
+   - Use the filter chips at the top to see active filters
 
-The extension currently recognizes the following tag formats in bookmark titles:
+## Tag Detection
 
-1. Tags in brackets or parentheses: `Title [tag1, tag2]` or `Title (tag1, tag2)`
-2. Hashtags: `Title #tag1 #tag2`
+This extension looks for tags in your bookmarks in several ways:
 
-## Development
+1. Native Firefox tags (if available)
+2. Tags in square or round brackets at the end of titles: "Bookmark Title [tag1, tag2]"
+3. Hashtags in titles: "Bookmark Title #tag1 #tag2"
+4. Tags prefixed format: "Bookmark Title | Tags: tag1, tag2"
+5. Tags in URL fragments: "https://example.com/#tags=tag1,tag2"
 
-This extension is built with standard web technologies:
+## Troubleshooting
 
-- HTML/CSS for layout and styling
-- JavaScript for functionality
-- Browser WebExtension APIs for bookmark access
+If you don't see the expected tags:
 
-To modify or contribute to this extension:
-
-1. Clone this repository
-2. Make your changes
-3. Test the extension using the temporary installation method described above
-
-## License
-
-This project is licensed under the MIT License.
+1. Try refreshing the bookmarks by clicking "Refresh" in the popup
+2. Make sure your bookmarks use one of the supported tag formats
+3. If you've just added tags to bookmarks, they might take a moment to be detected
 
 ## Privacy
 
-This extension accesses your browser bookmarks locally and does not transmit any data to external servers or services.
+This extension processes your bookmarks locally within your browser. No data is sent to external servers or shared with third parties.
+
+## Known Limitations
+
+- Currently, the extension processes tags based on title patterns since Firefox's native tagging system is not fully accessible via the WebExtension API
+- Very large bookmark collections might take a moment to process on startup
+
+## License
+
+MIT License

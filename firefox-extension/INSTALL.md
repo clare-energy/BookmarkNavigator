@@ -1,40 +1,49 @@
 # Installing the Bookmark Tag Explorer Extension
 
-## Temporary Installation for Testing/Development
+This document explains different ways to install the Bookmark Tag Explorer Firefox extension.
 
-1. Open Firefox browser
-2. Navigate to `about:debugging` in the address bar
-3. Click on "This Firefox" tab in the left sidebar
+## Option 1: Temporary Installation (Easiest)
+
+This method works in any version of Firefox but the extension will only last until Firefox is closed.
+
+1. Open Firefox
+2. Type `about:debugging` in the address bar and press Enter
+3. Click on "This Firefox" in the left sidebar
 4. Click "Load Temporary Add-on..."
-5. Navigate to the extension folder and select the `manifest.json` file
-6. The extension will be installed temporarily and will remain until Firefox is closed
+5. Navigate to the folder containing the extension files and select the `manifest.json` file
+6. The extension will be installed immediately
+7. You'll see the extension icon in your toolbar
 
-## Creating a Package for Distribution
+Note: The extension will be automatically removed when you close Firefox.
 
-To create a package that can be submitted to Mozilla Add-ons:
+## Option 2: Installation in Developer Edition or Nightly
 
-1. Zip all the extension files (make sure manifest.json is in the root of the zip):
-   ```
-   zip -r bookmark-tag-explorer.zip . -x "*.git*" -x "*.DS_Store" -x "*.md"
-   ```
-2. The resulting `bookmark-tag-explorer.zip` can be submitted to the Mozilla Add-ons store
+For more permanent installation, you'll need Firefox Developer Edition or Firefox Nightly:
 
-## Installation from Mozilla Add-ons (Future)
+1. Download and install [Firefox Developer Edition](https://www.mozilla.org/en-US/firefox/developer/) or [Firefox Nightly](https://www.mozilla.org/en-US/firefox/channel/desktop/#nightly)
+2. Open Firefox Developer Edition or Nightly
+3. Type `about:config` in the address bar and press Enter
+4. Accept the warning message
+5. Search for `xpinstall.signatures.required`
+6. Set it to `false` by double-clicking the value
+7. Create a ZIP file of all the extension files
+8. Rename the ZIP file to have a `.xpi` extension (e.g., `bookmark-tag-explorer.xpi`)
+9. Drag and drop this XPI file into Firefox
+10. Click "Add" when prompted
 
-Once the extension is approved and published:
+Now the extension will remain installed even after restarting Firefox.
 
-1. Visit the Mozilla Add-ons page for Bookmark Tag Explorer (link TBD)
-2. Click "Add to Firefox"
-3. Follow the on-screen prompts to complete installation
+## Option 3: Submit to Mozilla Add-ons (For Distribution)
 
-## Developer Mode Permanent Installation
+To share with others who use regular Firefox:
 
-For developers who want to install the extension permanently without using the Add-ons store:
+1. Create an account on [Mozilla Add-ons](https://addons.mozilla.org/en-US/developers/)
+2. Package the extension as a ZIP file
+3. Submit the extension for review following Mozilla's guidelines
+4. Once approved, anyone can install it from the Mozilla Add-ons website
 
-1. Go to `about:config` in Firefox
-2. Search for `xpinstall.signatures.required` and set it to `false`
-3. Create an XPI file from your extension (same as zip file but with .xpi extension)
-4. Drag and drop the XPI file into Firefox
-5. Follow the installation prompts
+## Troubleshooting Installation Issues
 
-Note: This method only works in Firefox Developer Edition or Firefox Nightly, not the regular release version.
+- **Extension doesn't appear after installation**: Check if it appears in `about:addons` - you might need to restart Firefox
+- **"This extension could not be installed because it has not been verified"**: This means you need to use the Developer Edition/Nightly method or disable signature verification
+- **Icons not appearing**: Make sure all icon files are present in the correct locations as specified in the manifest.json file

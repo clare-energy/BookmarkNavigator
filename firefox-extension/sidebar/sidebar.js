@@ -245,12 +245,27 @@ function renderTagCloud() {
   // Clear existing content
   tagCloudContainerEl.innerHTML = '';
   
-  // Filter tags based on search query if any
+  // Filter tags based on search query and apply quality filters
   let tagsToShow = Object.entries(allTags)
-    .filter(([tagName]) => 
-      !tagSearchQuery || tagName.toLowerCase().includes(tagSearchQuery)
-    )
+    .filter(([tagName, count]) => {
+      // Apply quality filters for tags
+      if (tagName.length < 2 || tagName.length > 30) return false; // Exclude very short or long tag names
+      if (count < 2) return false; // Exclude tags that only appear once
+      if (/^\d+$/.test(tagName)) return false; // Exclude tags that are just numbers
+      if (tagName.split(' ').length > 3) return false; // Exclude long phrases that are likely not tags
+      
+      // Apply search filter
+      return !tagSearchQuery || tagName.toLowerCase().includes(tagSearchQuery);
+    })
     .map(([name, count]) => ({ name, count }));
+  
+  // Sort by count (most frequent first)
+  tagsToShow.sort((a, b) => b.count - a.count);
+  
+  // Limit to the top 100 most frequent tags to avoid overwhelming the UI
+  if (tagsToShow.length > 100) {
+    tagsToShow = tagsToShow.slice(0, 100);
+  }
   
   // Convert to array for d3
   const tagArray = calculateTagFontSizes(tagsToShow);

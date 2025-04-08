@@ -1,30 +1,42 @@
 #!/bin/bash
 
-# Script to package the Firefox extension for distribution
+# Simple script to package the Firefox extension into an .xpi file
 
-# Define extension name
+# Define variables
 EXTENSION_NAME="bookmark-tag-explorer"
+VERSION=$(grep '"version"' manifest.json | cut -d'"' -f4)
+OUTPUT_FILE="../${EXTENSION_NAME}-${VERSION}.xpi"
 
-# Create a temporary directory for packaging
-mkdir -p temp_packaging
+# Print initial message
+echo "Packaging Bookmark Tag Explorer extension..."
+echo "Version: $VERSION"
 
-# Copy necessary files to the temporary directory
-cp -r manifest.json icons popup sidebar background temp_packaging/
+# Create temporary directory for packaging
+TEMP_DIR=$(mktemp -d)
+echo "Creating temporary directory: $TEMP_DIR"
 
-# Go to the temporary directory
-cd temp_packaging
+# Copy all extension files to temporary directory
+cp -r * "$TEMP_DIR/"
+echo "Copied extension files to temporary directory"
 
-# Create the zip file
-zip -r "../$EXTENSION_NAME.zip" .
+# Remove any existing package files and temporary files
+rm -f "$OUTPUT_FILE"
+find "$TEMP_DIR" -name "*.sh" -delete
+find "$TEMP_DIR" -name "*.zip" -delete
+find "$TEMP_DIR" -name "*.xpi" -delete
+find "$TEMP_DIR" -name ".git*" -delete
+echo "Removed unnecessary files"
 
-# Go back to the original directory
-cd ..
+# Create the zip file (which will be renamed to .xpi)
+cd "$TEMP_DIR"
+zip -r "$OUTPUT_FILE" * -x "*.DS_Store" -x "package.sh" -x "*.git*" -x "*.zip" -x "*.xpi"
+echo "Created zip file"
 
-# Create an XPI file (for developer installation)
-cp "$EXTENSION_NAME.zip" "$EXTENSION_NAME.xpi"
+# Cleanup
+cd -
+rm -rf "$TEMP_DIR"
+echo "Cleaned up temporary directory"
 
-# Clean up
-rm -rf temp_packaging
-
-echo "Packaging completed!"
-echo "Created: $EXTENSION_NAME.zip and $EXTENSION_NAME.xpi"
+# Final output
+echo "Extension packaged as: $OUTPUT_FILE"
+echo "Done!"
