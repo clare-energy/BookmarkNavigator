@@ -104,6 +104,43 @@ input:focus, select:focus {
   background-color: rgba(30, 64, 175, 0.1);
 }
 
+/* Alphabetical Filter Styles */
+.alpha-filter {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-bottom: 12px;
+  padding: 8px;
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.alpha-filter-item {
+  display: inline-block;
+  min-width: 28px;
+  height: 28px;
+  line-height: 28px;
+  text-align: center;
+  font-size: 13px;
+  color: #4B5563;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background-color 0.2s, color 0.2s;
+}
+
+.alpha-filter-item:hover {
+  background-color: #eff6ff;
+  color: #1e40af;
+}
+
+.alpha-filter-item.selected {
+  background-color: #3B82F6;
+  color: white;
+  font-weight: 500;
+}
+
 .main-content {
   flex: 1;
   display: flex;
@@ -118,7 +155,7 @@ input:focus, select:focus {
   padding: 16px;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
   height: 200px;
-  overflow: hidden;
+  overflow-y: auto;
 }
 
 .bookmark-list-container {
@@ -220,9 +257,21 @@ input:focus, select:focus {
   background-color: #e5e7eb;
 }
 
-.no-bookmarks {
+.no-bookmarks,
+.no-tags {
   text-align: center;
   color: #6B7280;
   padding: 20px 0;
   font-size: 14px;
+}
+
+.error-message {
+  background-color: #fee2e2;
+  color: #b91c1c;
+  padding: 12px;
+  margin-bottom: 12px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
 }

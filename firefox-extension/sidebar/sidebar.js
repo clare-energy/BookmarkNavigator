@@ -8,6 +8,7 @@ let selectedTags = [];
 let yearFilter = "all";
 let searchQuery = "";
 let tagSearchQuery = "";
+let alphaFilter = "all"; // For alphabetical filtering
 
 // DOM Elements
 const bookmarkCountEl = document.getElementById('bookmark-count');
@@ -16,6 +17,7 @@ const searchInputEl = document.getElementById('search-input');
 const tagSearchInputEl = document.getElementById('tag-search-input');
 const yearSelectorEl = document.getElementById('year-selector');
 const activeFiltersEl = document.getElementById('active-filters');
+const alphaFilterEl = document.getElementById('alpha-filter');
 const tagCloudContainerEl = document.getElementById('tag-cloud-container');
 const bookmarkListContainerEl = document.getElementById('bookmark-list-container');
 
@@ -32,6 +34,9 @@ document.addEventListener('DOMContentLoaded', () => {
   searchInputEl.addEventListener('input', handleSearchChange);
   tagSearchInputEl.addEventListener('input', handleTagSearchChange);
   yearSelectorEl.addEventListener('change', handleYearChange);
+  
+  // Create alphabetical filter
+  populateAlphabeticalFilter();
   
   // Load bookmark data
   loadBookmarkData();
@@ -110,6 +115,9 @@ function removeFilter(filterType, value) {
   } else if (filterType === 'year') {
     yearFilter = 'all';
     yearSelectorEl.value = 'all';
+  } else if (filterType === 'alpha') {
+    alphaFilter = 'all';
+    updateAlphaFilterUI();
   } else if (filterType === 'search') {
     searchQuery = '';
     searchInputEl.value = '';
@@ -125,15 +133,79 @@ function clearAllFilters() {
   selectedTags = [];
   yearFilter = 'all';
   searchQuery = '';
+  alphaFilter = 'all';
   
   // Reset form inputs
   yearSelectorEl.value = 'all';
   searchInputEl.value = '';
   
+  // Reset alpha filter UI
+  updateAlphaFilterUI();
+  
   applyFilters();
   renderTagCloud();
   renderBookmarkList();
   updateActiveFilters();
+}
+
+// Function to create and populate the alphabetical filter
+function populateAlphabeticalFilter() {
+  // Clear current content except for the "All" filter
+  alphaFilterEl.innerHTML = '';
+  
+  // Add the "All" filter
+  const allFilter = document.createElement('span');
+  allFilter.className = 'alpha-filter-item';
+  allFilter.classList.toggle('selected', alphaFilter === 'all');
+  allFilter.textContent = 'All';
+  allFilter.dataset.letter = 'all';
+  allFilter.addEventListener('click', () => handleAlphaFilterClick('all'));
+  alphaFilterEl.appendChild(allFilter);
+  
+  // Add A-Z filters
+  for (let i = 65; i <= 90; i++) {
+    const letter = String.fromCharCode(i);
+    const letterFilter = document.createElement('span');
+    letterFilter.className = 'alpha-filter-item';
+    letterFilter.classList.toggle('selected', alphaFilter === letter.toLowerCase());
+    letterFilter.textContent = letter;
+    letterFilter.dataset.letter = letter.toLowerCase();
+    letterFilter.addEventListener('click', () => handleAlphaFilterClick(letter.toLowerCase()));
+    alphaFilterEl.appendChild(letterFilter);
+  }
+  
+  // Add # filter for numerics and special characters
+  const numericFilter = document.createElement('span');
+  numericFilter.className = 'alpha-filter-item';
+  numericFilter.classList.toggle('selected', alphaFilter === '#');
+  numericFilter.textContent = '#';
+  numericFilter.dataset.letter = '#';
+  numericFilter.addEventListener('click', () => handleAlphaFilterClick('#'));
+  alphaFilterEl.appendChild(numericFilter);
+}
+
+// Handle click on an alphabetical filter
+function handleAlphaFilterClick(letter) {
+  // Update state
+  alphaFilter = letter;
+  
+  // Update UI
+  updateAlphaFilterUI();
+  
+  // Refresh tag cloud with the filter
+  renderTagCloud();
+  
+  // Update active filters
+  updateActiveFilters();
+}
+
+// Update the UI to show the selected alpha filter
+function updateAlphaFilterUI() {
+  // Update selected state
+  const alphaItems = alphaFilterEl.querySelectorAll('.alpha-filter-item');
+  alphaItems.forEach(item => {
+    item.classList.toggle('selected', item.dataset.letter === alphaFilter);
+  });
 }
 
 // Filtering and Processing Functions
@@ -207,6 +279,14 @@ function updateActiveFilters() {
     activeFiltersEl.appendChild(filterElement);
   }
   
+  // Add alpha filter
+  if (alphaFilter !== 'all') {
+    hasFilters = true;
+    const filterDisplay = alphaFilter === '#' ? 'A-Z: #' : `A-Z: ${alphaFilter.toUpperCase()}`;
+    const filterElement = createFilterElement('alpha', filterDisplay);
+    activeFiltersEl.appendChild(filterElement);
+  }
+  
   // Add search filter
   if (searchQuery) {
     hasFilters = true;
@@ -245,7 +325,7 @@ function renderTagCloud() {
   // Clear existing content
   tagCloudContainerEl.innerHTML = '';
   
-  // Filter tags based on search query and apply quality filters
+  // Filter tags based on search query, alpha filter, and apply quality filters
   let tagsToShow = Object.entries(allTags)
     .filter(([tagName, count]) => {
       // Apply quality filters for tags
@@ -254,7 +334,19 @@ function renderTagCloud() {
       if (/^\d+$/.test(tagName)) return false; // Exclude tags that are just numbers
       if (tagName.split(' ').length > 3) return false; // Exclude long phrases that are likely not tags
       
-      // Apply search filter
+      // Apply alphabetical filter
+      if (alphaFilter !== 'all') {
+        const firstChar = tagName.charAt(0).toLowerCase();
+        if (alphaFilter === '#') {
+          // Show numeric and special character tags
+          return !/^[a-z]/i.test(firstChar) && (!tagSearchQuery || tagName.toLowerCase().includes(tagSearchQuery));
+        } else {
+          // Show tags starting with the specific letter
+          return firstChar === alphaFilter && (!tagSearchQuery || tagName.toLowerCase().includes(tagSearchQuery));
+        }
+      }
+      
+      // Apply search filter if no alpha filter
       return !tagSearchQuery || tagName.toLowerCase().includes(tagSearchQuery);
     })
     .map(([name, count]) => ({ name, count }));
@@ -290,9 +382,17 @@ function renderTagCloud() {
   if (tagArray.length === 0) {
     const message = document.createElement('div');
     message.className = 'no-tags';
-    message.textContent = tagSearchQuery 
-      ? 'No matching tags found. Try a different search.' 
-      : 'No tags found in your bookmarks.';
+    
+    if (tagSearchQuery && alphaFilter !== 'all') {
+      message.textContent = `No matching tags found starting with '${alphaFilter === '#' ? 'special characters' : alphaFilter.toUpperCase()}' that match your search.`;
+    } else if (tagSearchQuery) {
+      message.textContent = 'No matching tags found. Try a different search.';
+    } else if (alphaFilter !== 'all') {
+      message.textContent = `No tags found starting with '${alphaFilter === '#' ? 'special characters' : alphaFilter.toUpperCase()}'.`;
+    } else {
+      message.textContent = 'No tags found in your bookmarks.';
+    }
+    
     tagCloudContainerEl.appendChild(message);
   } else {
     tagCloudContainerEl.appendChild(tagCloud);

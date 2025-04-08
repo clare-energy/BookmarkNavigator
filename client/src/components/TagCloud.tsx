@@ -9,17 +9,24 @@ interface TagCloudProps {
   onTagClick: (tag: string) => void;
   tagFilter?: string;
   onTagFilterChange?: (filter: string) => void;
+  onAlphaFilterChange?: (letter: string) => void;
+  alphaFilter?: AlphaFilterOption;
 }
+
+type AlphaFilterOption = "all" | string;
 
 export default function TagCloud({ 
   tags, 
   selectedTags, 
   onTagClick,
   tagFilter = "",
-  onTagFilterChange
+  onTagFilterChange,
+  onAlphaFilterChange,
+  alphaFilter: externalAlphaFilter = "all"
 }: TagCloudProps) {
   const tagCloudRef = useRef<HTMLDivElement>(null);
   const [internalTagFilter, setInternalTagFilter] = useState<string>(tagFilter);
+  const [alphaFilter, setAlphaFilter] = useState<AlphaFilterOption>(externalAlphaFilter);
 
   // Update internal filter when prop changes
   useEffect(() => {
@@ -29,7 +36,7 @@ export default function TagCloud({
   useEffect(() => {
     if (!tagCloudRef.current) return;
     renderTagCloud();
-  }, [tags, selectedTags, internalTagFilter]);
+  }, [tags, selectedTags, internalTagFilter, alphaFilter]);
 
   // Handle tag filter change
   const handleTagFilterChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -40,13 +47,36 @@ export default function TagCloud({
     }
   };
 
-  // Apply tag filter
+  // Handle alpha filter click
+  const handleAlphaFilterClick = (letter: AlphaFilterOption) => {
+    setAlphaFilter(letter);
+    if (onAlphaFilterChange) {
+      onAlphaFilterChange(letter);
+    }
+  };
+
+  // Apply filters (text search and alphabetical)
   const getFilteredTags = () => {
-    if (!internalTagFilter) return tags;
-    
-    return tags.filter(tag => 
-      tag.name.toLowerCase().includes(internalTagFilter.toLowerCase())
-    );
+    return tags.filter(tag => {
+      // Apply text search filter
+      const matchesTextFilter = !internalTagFilter || 
+        tag.name.toLowerCase().includes(internalTagFilter.toLowerCase());
+      
+      // Apply alphabetical filter
+      if (alphaFilter !== "all") {
+        const firstChar = tag.name.charAt(0).toLowerCase();
+        
+        if (alphaFilter === "#") {
+          // Special characters and numbers filter (non-alphabetic)
+          return !/^[a-z]/i.test(firstChar) && matchesTextFilter;
+        } else {
+          // Specific letter filter
+          return firstChar === alphaFilter.toLowerCase() && matchesTextFilter;
+        }
+      }
+      
+      return matchesTextFilter;
+    });
   };
 
   const renderTagCloud = () => {
@@ -63,9 +93,19 @@ export default function TagCloud({
     if (filteredTags.length === 0) {
       const noTagsMessage = document.createElement("div");
       noTagsMessage.className = "text-gray-500 text-center w-full py-10";
-      noTagsMessage.textContent = internalTagFilter 
-        ? `No tags matching "${internalTagFilter}" found.` 
-        : "No tags found. Upload a bookmarks file with tags to see them here.";
+      
+      // Create appropriate message based on filter state
+      let message = "No tags found. Upload a bookmarks file with tags to see them here.";
+      
+      if (internalTagFilter && alphaFilter !== "all") {
+        message = `No tags starting with '${alphaFilter === '#' ? "special characters" : alphaFilter.toUpperCase()}' that match "${internalTagFilter}" found.`;
+      } else if (internalTagFilter) {
+        message = `No tags matching "${internalTagFilter}" found.`;
+      } else if (alphaFilter !== "all") {
+        message = `No tags starting with '${alphaFilter === '#' ? "special characters" : alphaFilter.toUpperCase()}' found.`;
+      }
+      
+      noTagsMessage.textContent = message;
       tagCloudRef.current.appendChild(noTagsMessage);
       return;
     }
@@ -150,6 +190,47 @@ export default function TagCloud({
             </button>
           )}
         </div>
+      </div>
+      
+      {/* Alphabetical Filter */}
+      <div className="flex flex-wrap justify-center gap-1 mb-3 pb-3 border-b border-gray-100">
+        <button 
+          className={`w-7 h-7 rounded text-sm font-medium flex items-center justify-center ${
+            alphaFilter === "all" 
+              ? "bg-blue-600 text-white" 
+              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+          }`}
+          onClick={() => handleAlphaFilterClick("all")}
+        >
+          All
+        </button>
+        
+        {/* A-Z buttons */}
+        {Array.from({ length: 26 }, (_, i) => String.fromCharCode(65 + i).toLowerCase()).map(letter => (
+          <button
+            key={letter}
+            className={`w-7 h-7 rounded text-sm font-medium flex items-center justify-center ${
+              alphaFilter === letter 
+                ? "bg-blue-600 text-white" 
+                : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+            }`}
+            onClick={() => handleAlphaFilterClick(letter)}
+          >
+            {letter.toUpperCase()}
+          </button>
+        ))}
+        
+        {/* Special characters button */}
+        <button
+          className={`w-7 h-7 rounded text-sm font-medium flex items-center justify-center ${
+            alphaFilter === "#" 
+              ? "bg-blue-600 text-white" 
+              : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+          }`}
+          onClick={() => handleAlphaFilterClick("#")}
+        >
+          #
+        </button>
       </div>
       
       <div 
