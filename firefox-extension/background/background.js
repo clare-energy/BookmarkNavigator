@@ -17,90 +17,149 @@ function processBookmark(bookmark) {
   let tags = [];
   let description = "";
   
-  // Check if we have Firefox tag info using TAGS attribute
-  // Firefox sometimes stores tags in the TAGS attribute, check if it exists
-  if (bookmark.tags && Array.isArray(bookmark.tags)) {
-    tags = [...bookmark.tags]; // Use native tags if available
+  // 1. Check if we have Firefox tag info in the bookmark object's TAGS attribute (case insensitive)
+  // This is similar to how the web app extracts tags from the HTML file's TAGS attribute
+  const getTagsAttr = () => {
+    // Check all variations of the "tags" attribute in the bookmark
+    const attrs = ['tags', 'TAGS', 'Tags'];
+    for (const attr of attrs) {
+      if (bookmark[attr]) {
+        return bookmark[attr];
+      }
+    }
+    return null;
+  };
+  
+  const tagsAttr = getTagsAttr();
+  if (tagsAttr) {
+    // Handle both string and array formats
+    if (typeof tagsAttr === 'string') {
+      const attrTags = tagsAttr.split(',').map(tag => tag.trim()).filter(tag => tag.length > 0);
+      tags.push(...attrTags);
+    } else if (Array.isArray(tagsAttr)) {
+      tags.push(...tagsAttr); // Use native tags if available
+    }
   }
   
-  // Look for Firefox tags in the URL's keyword fragment
-  // Some bookmark systems encode tags in the URL
+  // 2. Look for tags in the URL's keyword fragment
+  // Some bookmark systems encode tags in the URL (e.g., Pinboard, Delicious)
   try {
     const url = new URL(bookmark.url);
+    // Check for #tags=tag1,tag2 format
     const urlParams = new URLSearchParams(url.hash.substring(1));
     if (urlParams.has('tags')) {
       const urlTags = urlParams.get('tags').split(',').map(tag => tag.trim());
       tags.push(...urlTags);
     }
+    
+    // Also check query parameters for tags (e.g., ?tags=tag1,tag2)
+    const queryParams = new URLSearchParams(url.search);
+    if (queryParams.has('tags')) {
+      const queryTags = queryParams.get('tags').split(',').map(tag => tag.trim());
+      tags.push(...queryTags);
+    }
   } catch (e) {
     // Skip URL parsing if invalid
   }
   
-  // Better pattern to extract tags from title
-  // Looking for formats like "[tag1, tag2]" or "#tag1 #tag2" or "(tag1, tag2)"
+  // 3. Check for bracketed tag lists in title
+  // This looks for tags enclosed in [] or () anywhere in the title, not just at the end
+  // Format examples: "Title [tag1, tag2]" or "Title (tag1, tag2)" or "Title | [tag1, tag2]"
+  const bracketPatterns = [
+    /\[(.*?)\]/g,               // [tag1, tag2]
+    /\((.*?)\)/g,               // (tag1, tag2)
+    /\|\s*\[(.*?)\]/g,          // | [tag1, tag2]
+    /\|\s*\((.*?)\)/g,          // | (tag1, tag2)
+    /-\s*\[(.*?)\]/g,           // - [tag1, tag2]
+    /-\s*\((.*?)\)/g            // - (tag1, tag2)
+  ];
   
-  // 1. Check for bracketed tag lists
-  // This looks for tags enclosed in [] or () at the end of the title 
-  // or separated by a delimiter like | or -
-  const bracketPattern = /\s*[\|\-]\s*\[(.*?)\]$|\s*[\|\-]\s*\((.*?)\)$|\[(.*?)\]$|\((.*?)\)$/;
-  const bracketMatch = title.match(bracketPattern);
-  
-  if (bracketMatch) {
-    // Find the first non-null capturing group
-    const tagPart = bracketMatch[1] || bracketMatch[2] || bracketMatch[3] || bracketMatch[4];
-    if (tagPart) {
-      // Split by commas or spaces
-      const bracketTags = tagPart.split(/,\s*/).map(tag => tag.trim()).filter(tag => {
-        // Validate tag - exclude entries that are too long or have special chars
-        return tag && tag.length > 0 && tag.length < 30 && !/[^\w\s\-]/.test(tag);
-      });
-      
-      tags.push(...bracketTags);
-      
-      // Clean the title by removing the tag part
-      title = title.replace(bracketMatch[0], '').trim();
+  let cleanTitle = title;
+  for (const pattern of bracketPatterns) {
+    let match;
+    // Reset the regex lastIndex to start from the beginning each time
+    pattern.lastIndex = 0;
+    
+    while ((match = pattern.exec(title)) !== null) {
+      if (match[1]) {
+        // Split by commas and/or spaces
+        const bracketTags = match[1].split(/,\s*|;\s*/).map(tag => tag.trim()).filter(tag => tag.length > 0);
+        tags.push(...bracketTags);
+        
+        // Clean the title by removing the tag part
+        cleanTitle = cleanTitle.replace(match[0], ' ').trim();
+      }
     }
   }
   
-  // 2. Check for hashtags (more strict pattern to avoid false positives)
-  // This requires hashtags to be space-delimited to avoid capturing things like
-  // "Product#123" as a tag
-  const hashtagPattern = /(\s|^)#(\w{2,20})(\s|$)/g;
+  // 4. Check for hashtags in title
+  // More permissive pattern to capture various hashtag formats
+  const hashtagPattern = /(^|\s)#([a-zA-Z0-9_\-]+)(\s|$|[,.;:!?])/g;
   let hashtagMatch;
-  let cleanTitle = title;
   
+  // Reset cleanTitle to the current state
+  title = cleanTitle;
   while ((hashtagMatch = hashtagPattern.exec(title)) !== null) {
     // Add the hashtag as a tag (without the # symbol)
     const tag = hashtagMatch[2];
-    if (tag && !tags.includes(tag) && tag.length >= 2 && tag.length <= 20) {
+    if (tag && !tags.includes(tag)) {
       tags.push(tag);
     }
     
-    // Remove the hashtag from the title (preserving spaces)
-    cleanTitle = cleanTitle.replace(hashtagMatch[0], hashtagMatch[1] + hashtagMatch[3]).trim();
+    // Replace the hashtag with just a space to avoid affecting other matches
+    cleanTitle = cleanTitle.replace(hashtagMatch[0], hashtagMatch[1] + ' ' + hashtagMatch[3]).trim();
   }
   
-  // 3. Look for tags from Firefox tag system (sometimes in title with "tags:" prefix)
-  const tagPrefixPattern = /\s*\bTags?:\s*([^,;:]+(?:,\s*[^,;:]+)*)/i;
-  const tagPrefixMatch = title.match(tagPrefixPattern);
+  // 5. Look for tags from "tags:" or "tag:" prefix anywhere in the title
+  // Format examples: "Title | Tags: tag1, tag2" or "Tags: tag1, tag2 | Title" 
+  const tagPrefixPatterns = [
+    /\bTags?:\s*([^|]+)(?:\||$)/i,  // Tags: tag1, tag2 | or Tags: tag1, tag2
+    /\|\s*Tags?:\s*([^|]+)(?:\||$)/i // | Tags: tag1, tag2 | or | Tags: tag1, tag2
+  ];
   
-  if (tagPrefixMatch && tagPrefixMatch[1]) {
-    const prefixTags = tagPrefixMatch[1].split(',').map(tag => tag.trim())
-      .filter(tag => tag && tag.length > 0 && tag.length < 30);
+  for (const pattern of tagPrefixPatterns) {
+    const tagPrefixMatch = cleanTitle.match(pattern);
+    if (tagPrefixMatch && tagPrefixMatch[1]) {
+      // Split by commas, semicolons, or other common separators
+      const prefixTags = tagPrefixMatch[1].split(/[,;]\s*/).map(tag => tag.trim()).filter(tag => tag.length > 0);
+      tags.push(...prefixTags);
+      
+      // Remove the tag section from the title
+      cleanTitle = cleanTitle.replace(tagPrefixMatch[0], ' ').trim();
+    }
+  }
+  
+  // 6. Try to extract keyword-like segments (less strict matching)
+  // This can help identify tags in bookmark titles that don't follow standard patterns
+  // For example, "Web Development JavaScript React" might extract these as tags
+  if (tags.length === 0 && cleanTitle.split(/\s+/).length <= 6) {
+    // If we haven't found any tags yet and the title is relatively short,
+    // treat individual words as potential tags (for keyword-style bookmarks)
+    const potentialTags = cleanTitle.split(/\s+/).filter(word => {
+      // Only consider words that look like keywords (exclude common stop words)
+      return word.length >= 3 && 
+             word.length <= 20 && 
+             !/^(the|and|or|in|on|at|to|a|an|for|with|by|about|from|of)$/i.test(word);
+    });
     
-    tags.push(...prefixTags);
-    cleanTitle = cleanTitle.replace(tagPrefixMatch[0], '').trim();
+    // Only use this approach if we have 1-5 potential tags
+    if (potentialTags.length > 0 && potentialTags.length <= 5) {
+      tags.push(...potentialTags);
+    }
   }
   
   // Remove duplicates and normalize tags
   tags = [...new Set(tags.map(tag => tag.trim()))];
   
-  // Filter out tags that are likely not real tags (too long, contain too many spaces)
+  // Apply less restrictive tag filtering to match the web app behavior
   tags = tags.filter(tag => {
     if (!tag || tag.length === 0) return false;
-    if (tag.length > 30) return false; // Too long to be a tag
-    if (tag.split(' ').length > 4) return false; // Too many words to be a tag
-    if (/^\d+$/.test(tag)) return false; // Just numbers
+    if (tag.length > 40) return false; // Slightly more permissive length limit
+    if (tag.split(' ').length > 6) return false; // Allow longer phrases to match web app
+    // Allow more special characters - only exclude obvious non-tag content
+    if (/^[\d-_]+$/.test(tag)) return false; // Just numbers and separators
+    // Exclude very common words that are unlikely to be tags
+    if (/^(the|and|or|with|for)$/i.test(tag)) return false;
     return true;
   });
   
